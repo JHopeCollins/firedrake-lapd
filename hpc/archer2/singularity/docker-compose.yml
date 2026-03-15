@@ -18,7 +18,8 @@ services:
     container_name: firedrake
     build:
       args:
-        FIREDRAKE_BRANCH: "16df27cdd4d416ae047d89432a8f0e2557542acc"
+        # FIREDRAKE_BRANCH: "16df27cdd4d416ae047d89432a8f0e2557542acc"
+        FIREDRAKE_BRANCH: "12e2082e6484c1d350325569403773943f03f125"
       context: firedrake
     depends_on: ["petsc_env"]
     entrypoint: "./run_tests.sh"
