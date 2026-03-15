@@ -1,3 +1,4 @@
+from sys import exit
 from firedrake import (
     Constant,
     DirichletBC,
@@ -10,8 +11,8 @@ from firedrake import (
     split,
     sqrt,
     TestFunctions,
-    VTKFile,
 )
+from firedrake import VTKFile
 
 from common import (
     nl_solve_setup,
@@ -29,6 +30,7 @@ import os.path
 from pyop2.mpi import COMM_WORLD
 import time
 
+Print = PETSc.Sys.Print
 
 def exp_T_term(T, phi, cfg, eps=1e-2):
     e = Constant(cfg["normalised"]["e"])
@@ -163,16 +165,17 @@ def rogers_ricci2D():
     stepper = nl_solve_setup(F, t, dt, time_evo_funcs, cfg)
 
     # Set up output
-    outfile = VTKFile(os.path.join(cfg["root_dir"], cfg["output_base"] + ".pvd"))
+    outfile = VTKFile(os.path.join(
+        cfg["root_dir"], "output/rogers-ricci2D", cfg["output_base"] + ".pvd"))
 
-    PETSc.Sys.Print("\nTimestep loop:")
+    Print("\nTimestep loop:")
     step = 0
 
     twall_last_info = time.time()
     while float(t) < float(t_end):
         if (float(t) + float(dt)) > t_end:
             dt.assign(t_end - float(t))
-            PETSc.Sys.Print(f"  Last dt = {dt}")
+            Print(f"  Last dt = {dt}")
         phi_solver.solve()
 
         # Write fields on output steps
@@ -182,6 +185,7 @@ def rogers_ricci2D():
                 time_evo_funcs.sub(subspace_indices["w"]),
                 time_evo_funcs.sub(subspace_indices["T"]),
                 phi,
+                time=float(t),
             )
 
         stepper.advance()
@@ -194,15 +198,15 @@ def rogers_ricci2D():
                 iters_str = f"Iter {step+1:d}"
             else:
                 iters_str = f"Iters {last_info_step:d}-{step:d}"
-            PETSc.Sys.Print(
+            Print(
                 f"  {iters_str}(/{time_cfg['num_steps']:d}) took {dtwall_last_info:.5g} s"
             )
-            PETSc.Sys.Print(f"t = {float(t):.5g}")
+            Print(f"t = {float(t):.5g}")
         step += 1
 
     wall_time = time.time() - start
-    PETSc.Sys.Print("\nDone.")
-    PETSc.Sys.Print(f"Total wall time: {wall_time:.5g}")
+    Print("\nDone.")
+    Print(f"Total wall time: {wall_time:.5g}")
 
 
 if __name__ == "__main__":

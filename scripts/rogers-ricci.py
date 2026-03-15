@@ -1,3 +1,4 @@
+from sys import exit
 from common import (
     nl_solve_setup,
     phi_solve_setup,
@@ -20,12 +21,14 @@ from firedrake import (
     split,
     sqrt,
     TestFunctions,
-    VTKFile,
 )
+from firedrake.output import VTKFile
 from irksome import Dt
 import os.path
 from pyop2.mpi import COMM_WORLD
 import time
+
+Print = PETSc.Sys.Print
 
 
 def gen_bohm_bcs(ui_space, ue_space, phi, T, cfg, T_eps=1e-2):
@@ -209,6 +212,7 @@ def rogers_ricci():
     t = Constant(time_cfg["t_start"])
     t_end = time_cfg["t_end"]
     dt = Constant(time_cfg["t_end"] / time_cfg["num_steps"])
+    Print(f"{t=} / {t_end=} / {dt=} / nt={time_cfg['num_steps']}")
 
     mesh_cfg = cfg["mesh"]
 
@@ -222,7 +226,8 @@ def rogers_ricci():
 
     stepper = nl_solve_setup(F, t, dt, time_evo_funcs, cfg, bcs=bohm_bcs)
 
-    outfile = VTKFile(os.path.join(cfg["root_dir"], cfg["output_base"] + ".pvd"))
+    outfile = VTKFile(os.path.join(
+        cfg["root_dir"], "output/rogers-ricci3D", cfg["output_base"] + ".pvd"))
 
     # Initial conditions
     time_evo_funcs.sub(subspace_indices["n"]).interpolate(norm_cfg["n_init"])
@@ -238,35 +243,35 @@ def rogers_ricci():
     # Vorticity = 0
     time_evo_funcs.sub(subspace_indices["w"]).interpolate(0)
 
-    outfile.write(*output_funcs)
+    outfile.write(*output_funcs, time=float(t))
 
-    PETSc.Sys.Print("\nTimestep loop:")
+    Print("\nTimestep loop:")
     step = 0
     while float(t) < float(t_end):
         it_start = time.time()
         if (float(t) + float(dt)) > t_end:
             dt.assign(t_end - float(t))
-            PETSc.Sys.Print(f"  Last dt = {dt}")
+            Print(f"  Last dt = {dt}")
         phi_solver.solve()
 
         # Write fields on output steps
         if step % cfg["time"]["output_freq"] == 0:
-            outfile.write(*output_funcs)
+            outfile.write(*output_funcs, phi, time=float(t))
 
         stepper.advance()
         t.assign(float(t) + float(dt))
         it_end = time.time()
         it_wall_time = it_end - it_start
-        PETSc.Sys.Print(
+        Print(
             f"  Iter {step+1:d}/{time_cfg['num_steps']:d} took {it_wall_time:.5g} s"
         )
-        PETSc.Sys.Print(f"t = {float(t):.5g}")
+        Print(f"t = {float(t):.5g}")
         step += 1
     end = time.time()
     wall_time = end - start
 
-    PETSc.Sys.Print("\nDone.")
-    PETSc.Sys.Print(f"Total wall time: {wall_time:.5g}")
+    Print("\nDone.")
+    Print(f"Total wall time: {wall_time:.5g}")
 
 
 if __name__ == "__main__":

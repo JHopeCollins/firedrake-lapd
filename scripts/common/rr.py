@@ -25,6 +25,9 @@ from irksome import GaussLegendre, TimeStepper
 def nl_solve_setup(F, t, dt, state, cfg, bcs=None, **solver_param_overrides):
     butcher_tableau = GaussLegendre(cfg["time"]["order"])
     solver_params = {
+        "snes_view": ":logs/snes_view.log",
+        "snes_converged_reason": ":logs/snes_converged.log",
+        "ksp_converged_reason": ":logs/ksp_converged.log",
         "snes_max_it": 100,
         "snes_linesearch_type": "l2",
         "ksp_type": "preonly",
@@ -37,7 +40,9 @@ def nl_solve_setup(F, t, dt, state, cfg, bcs=None, **solver_param_overrides):
         solver_params["snes_monitor"] = None
     solver_params.update(solver_param_overrides)
     return TimeStepper(
-        F, butcher_tableau, t, dt, state, bcs=bcs, solver_parameters=solver_params
+        F, butcher_tableau, t, dt, state, bcs=bcs,
+        solver_parameters=solver_params,
+        options_prefix="irk"
     )
 
 
@@ -147,7 +152,8 @@ def phi_solve_setup(phi_space, phi, w, cfg, bcs=None):
         "pc_type": "lu",
         "pc_factor_mat_solver_type": "mumps",
     }
-    return LinearVariationalSolver(phi_problem, solver_parameters=solver_params)
+    return LinearVariationalSolver(phi_problem, solver_parameters=solver_params,
+                                   options_prefix="phisolver")
 
 
 def _process_params(cfg):

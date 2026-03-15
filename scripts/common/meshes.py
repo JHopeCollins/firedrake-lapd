@@ -1,4 +1,4 @@
-from firedrake import ExtrudedMesh, mesh, Mesh, RectangleMesh, TensorBoxMesh, ufl
+from firedrake import ExtrudedMesh, mesh, Mesh, RectangleMesh, TensorBoxMesh
 import numpy as np
 import os.path
 from pyop2.mpi import COMM_WORLD
@@ -61,7 +61,7 @@ def set_up_mesh(cfg, name="no_name_set"):
         transverse_bdy_lbls = ["on_boundary"]
     elif mesh_type == "cuboid":
         for iax, axis in enumerate(["x", "y", "z"]):
-            for iside, side in enumerate("low", "high"):
+            for iside, side in enumerate(["low", "high"]):
                 mesh_cfg[f"{side}{axis}"] = 2 * iax + iside
         parallel_bdy_lbls = [mesh_cfg["lowz"], mesh_cfg["highz"]]
         transverse_bdy_lbls = [
